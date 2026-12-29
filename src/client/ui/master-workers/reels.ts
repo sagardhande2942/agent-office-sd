@@ -1,3 +1,5 @@
+import { newReel } from './new-reel';
+import { profileLabel, selectable, type ReelProfile } from '../../../shared/reel-profiles';
 import { store } from '../../state';
 import { h } from '../dom';
 
@@ -16,7 +18,7 @@ export function reelPanel(open: (id: string) => void) {
     const reel = slug.value.trim();
     const url = '/api/reel-production?' + new URLSearchParams({ floor: store.floor ?? '', reel });
     rows.replaceChildren();
-    status.textContent = 'Loading…';
+    status.textContent = 'Checking Codex sign-ins and limits…';
     try {
       if (role) {
         const result = await fetch(url, {
@@ -30,28 +32,55 @@ export function reelPanel(open: (id: string) => void) {
       if (!res.ok) throw Error(data.error);
       if (slug.value.trim() !== reel) return;
       const shots: Shot[] = data.shots;
-      status.textContent = role ? 'Started ' + role + '. Refresh to check progress.' : 'Select a Codex profile for each desk. Saved scenes may be revised.';
+      const profiles: ReelProfile[] = data.profiles;
+      const ready = profiles.filter(p => p.state === 'ready');
+      const preferred = ready[0];
+      const available = profiles.some(selectable);
+      status.textContent = (role ? 'Started ' + role + '. ' : '') + ready.length + ' of ' + profiles.length +
+        ' profiles with confirmed quota. Percentages show remaining usage. Checks cached for 30 seconds.';
+      for (const p of profiles) {
+        const resets = p.windows.filter(w => w.reset && w.left <= 10).map(w => new Date(w.reset! * 1000).toLocaleString());
+        if (resets.length) rows.append(h('small', {}, p.name + ' · Low or exhausted quota · Resets ' + resets.join(', ')));
+      }
+      if (!available) rows.append(h('p.error', {}, 'No available profile. Sign in with Codex or wait for a reset, then refresh.'));
       for (const shot of [...shots, { id: 'lead', frames: 0, saved: false }]) {
         const worker = [...store.workers.values()].find(w => w.reel?.slug === reel && w.reel.role === shot.id);
         const select = h('select', { 'aria-label': shot.id + ' account' },
-          ...data.accounts.map((name: string) => h('option', { value: name }, name))) as HTMLSelectElement;
+          ...profiles.map(p => h('option', { value: p.name, disabled: !selectable(p) }, profileLabel(p)))) as HTMLSelectElement;
         const key = reel + '/' + shot.id;
-        select.value = worker?.reel?.account ?? choices.get(key) ?? data.accounts[0];
-        select.disabled = !!worker;
-        select.onchange = () => choices.set(key, select.value);
+        const chosen = worker?.reel?.account ?? choices.get(key) ?? preferred?.name;
+        if (chosen && !profiles.some(p => p.name === chosen)) {
+          select.append(h('option', { value: chosen, disabled: true }, chosen + ' · Missing'));
+        }
+        if (chosen) select.value = chosen;
+        else {
+          select.prepend(h('option', { value: '', disabled: true }, 'Choose a profile'));
+          select.value = '';
+        }
+        select.disabled = !!worker || !available;
         const lead = shot.id === 'lead';
+        const start = h('button.btn.primary', { onclick: () => load(shot.id, select.value) },
+          lead ? 'Start editor' : shot.saved ? 'Revise shot' : 'Start shot') as HTMLButtonElement;
+        const update = () => {
+          start.disabled = !profiles.some(p => p.name === select.value && selectable(p)) || (lead && shots.some(s => !s.saved));
+        };
+        update();
+        select.onchange = () => { choices.set(key, select.value); update(); };
         rows.append(h('div.team-buttons', {},
           h('strong', {}, lead ? 'Master · review & assemble' : shot.id + ' · ' + shot.frames + ' frames' + (shot.saved ? ' · saved' : '')),
-          select, worker ? h('button.btn', { onclick: () => open(worker.id) }, 'Open worker') :
-          h('button.btn.primary', { disabled: lead && shots.some(s => !s.saved), onclick: () => load(shot.id, select.value) },
-            lead ? 'Start editor' : shot.saved ? 'Revise shot' : 'Start shot')));
+          select, worker ? h('button.btn', { onclick: () => open(worker.id) }, 'Open worker') : start));
       }
     } catch (err) { status.textContent = err instanceof Error ? err.message : 'Could not load reel.'; }
     finally { busy = false; }
   }
   slug.oninput = () => { rows.replaceChildren(); status.textContent = ''; };
-  return h('div.body.team-mode', {}, h('h3', {}, 'Reel Production'),
+  const existing = h('div.team-mode', {},
     h('p', {}, 'Load an existing FactForge reel. Start shots in parallel, then send shot workers home and refresh before assembly.'),
     h('div.team-buttons', {}, slug, h('button.btn', { onclick: () => load() }, 'Load / refresh')),
     model, direction, status, rows);
+  const fresh = newReel(open, existing);
+  const panel = h('div.body.team-mode', {},
+    h('div.team-buttons', {}, h('h3', {}, 'Reel Production'), fresh.toggle),
+    fresh.form, fresh.activity, existing);
+  return { panel, refresh: fresh.render };
 }

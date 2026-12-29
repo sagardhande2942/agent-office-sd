@@ -135,6 +135,16 @@ Model selectors offer **Use office default** to copy the provider, model and eff
 
 The fake-agent browser harness covers [healthy progress](master-workers-coordination-evidence/progress-healthy.png), [overdue reporting](master-workers-coordination-evidence/progress-overdue.png), [explicit blockers](master-workers-coordination-evidence/progress-blocked.png), and [same-worker corrections](master-workers-coordination-evidence/review-correction.png). Its [recorded checks](master-workers-coordination-evidence/checks.json) also cover modal focus recovery. These screenshots validate UI behavior; they are not live-model quality or token-savings benchmarks.
 
+## New Reel
+
+On a trusted local FactForge floor open **Master / Workers → Reel Production → New Reel**, type an idea, then click **Start production**. Mention duration, narration and style in the idea if you want to override the default 12-second silent vertical draft. The model setting defaults to gpt-6.1-terra for this studio. Choose a model available on every participating account, or clear the setting to use Office defaults.
+
+The master creates a unique slug with the studio launcher, prepares the script and storyboard, and plans two to nine shots depending on desk capacity and available profiles. Free at least three desks before starting. One automatic production can run on the floor at a time. Only profiles with confirmed remaining quota are eligible. Office ranks them by current reel workload and remaining quota, spreading assignments before reusing profiles. It never changes a running desk's account.
+
+You can close the panel while the server runs. Reopen Reel Production to see each assignment and open a worker's terminal for any permission prompt or blocker. Office checks for completed turns, successful current checklists, stable shot timings and saved scene files before asking the master to verify the shots, render serially and assemble a Baku Edit preview. Missing evidence pauses progress. Fix the issue on the indicated desk and finish its checklist. Keep all assigned desks until review. Sending the master home stops automatic handoffs and leaves any running shots at their desks.
+
+**Watch preview** opens the master’s draft at `reels/<slug>/drafts/office-preview/preview.mp4`. Office checks the file header. Playback and visual verification are assigned to the master. Human approval, final delivery, publication and cleanup are separate. Send the team home after review to free desks.
+
 ## Reel Production
 
 Open Master / Workers in Lite or 3D on a trusted local FactForge floor. Choose Reel Production, enter an existing reel slug such as `pulley-demo`, then load it. The floor needs studio.cmd, ba.cmd and reels/<slug>/reel.json with matching id and shots such as `{"id":"S01","frames":180}`. This mode uses shared files and manual handoffs. It creates no PR or worktree.
@@ -148,6 +158,10 @@ codex login --device-auth
 codex login status
 ```
 
-Refresh to discover profiles by folder name. Labels do not prove identity or login status. Only use trusted workers and projects. Profiles select CLI credentials and do not isolate the filesystem. With office accounts enabled, admin access is required.
+For ten accounts, keep the default profile and repeat the login in separate prompts with nine distinct folder names such as second, desk03 through desk10. Use lowercase names beginning with a letter and up to 32 letters, digits, underscores or hyphens. Choose the intended ChatGPT login in the browser each time. Folder names identify profiles, so signing the same account into two folders shares its quota.
+
+Load or refresh the reel to check profiles through the local Codex app server. Each dropdown shows remaining percentages for the reported Codex windows. Low windows (10% or less) show reset times when available. Signed-out, unverifiable and exhausted profiles are disabled. A signed-in profile with unknown quota can still be chosen manually. Results are cached for 30 seconds. Limits can change during a task and particular models may have additional restrictions. Refreshing never moves active workers between accounts.
+
+Only use trusted workers and projects. Profiles select CLI credentials and do not isolate the filesystem. With office accounts enabled, admin access is required.
 
 Choose a profile per shot and optionally enter a supported Codex model before starting each worker. Review any saved scene before requesting revisions. The office reserves each assignment while its desk exists. Shot ownership is a prompt constraint, not a file lock. Send completed workers home, refresh, and start the editor after every scenes/Sxx.blend exists. The editor reviews the takes, renders serially and produces a draft in Baku Edit for human review. Only one reel editor may occupy the floor at a time.
