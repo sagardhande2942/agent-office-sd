@@ -1,3 +1,5 @@
+import { PtyHost } from '../src/server/ptys.js';
+import { windowsCli } from './support/windows-cli.js';
 import { fixtureHttpAction } from './support/team-contract.js';
 import { idleAgent } from './fixtures/idle-agent.js';
 import test from 'node:test';
@@ -10,13 +12,27 @@ import { loadConfig } from '../src/server/config.js';
 import { startServer } from '../src/server/server.js';
 import { floorBoss } from '../src/server/boss-mode/service.js';
 import { bossDefaults } from '../src/shared/boss-mode/config.js';
-test('real Boss service dispatches ten workers, enforces roles, independently checks delivery and drains without a browser',{timeout:45000},async()=>{
+test('real Boss service dispatches ten workers, enforces roles, independently checks delivery and drains without a browser',{timeout:45000},async t=>{
   const dir=mkdtempSync(path.join(os.tmpdir(),'boss-service-')),bin=path.join(dir,'bin');mkdirSync(bin);
+  const restoreGh=windowsCli(bin,'gh');
+  if(process.platform==='win32') for(const name of ['claude','codex']) {
+    writeFileSync(path.join(bin,name+'.cmd'), '@"'+process.execPath+'" "%~dp0'+name+'"\r\n');
+  }
+  if(process.platform==='win32') {
+    const spawn=PtyHost.prototype.spawn;
+    t.mock.method(PtyHost.prototype,'spawn',function(this:PtyHost, opts:Parameters<typeof spawn>[0]){
+      if(path.dirname(opts.file)===bin) return spawn.call(this,{...opts,file:process.execPath,args:[opts.file.slice(0,-4),...opts.args]});
+      return spawn.call(this,opts);
+    });
+  }
   const fake=idleAgent;
   for(const name of ['claude','codex'])writeFileSync(path.join(bin,name),fake,{mode:0o755});
   const pulls=path.join(dir,'pulls.json');writeFileSync(pulls,'[]');
   writeFileSync(path.join(bin,'gh'),'#!'+process.execPath+'\nimport {readFileSync} from "node:fs";const a=process.argv.slice(2);console.log(a[0]==="pr"&&a[1]==="list"&&a[a.indexOf("--state")+1]==="open"?readFileSync('+JSON.stringify(pulls)+',"utf8"):"[]");\n',{mode:0o755});
-  const previous=process.env.PATH;process.env.PATH=bin+path.delimiter+previous;
+  const previous=process.env.PATH;
+  // Prefer Git Bash to the WSL launcher installed in System32.
+  const gitBin=process.platform==='win32' ? path.resolve(path.dirname(execFileSync('where.exe',['git.exe'],{encoding:'utf8'}).split(/\r?\n/)[0]),'../bin') : '';
+  process.env.PATH=[bin,gitBin,previous].filter(Boolean).join(path.delimiter);
   const git=(cwd:string,...args:string[])=>execFileSync('git',args,{cwd,encoding:'utf8',stdio:['ignore','pipe','pipe']}).trim();
   git(dir,'init','-q','-b','main');writeFileSync(path.join(dir,'README.md'),'# fixture\n');git(dir,'add','README.md');git(dir,'-c','user.name=Test','-c','user.email=test@example.test','commit','-qm','baseline');
   const cfg=loadConfig([dir,'--password','boss-test','--no-open','--agent',path.join(bin,'claude')]);cfg.port=0;
@@ -54,5 +70,5 @@ test('real Boss service dispatches ten workers, enforces roles, independently ch
     assert.equal(boss.state().checks.at(-1)?.exitCode,0);assert.equal(boss.state().checks.at(-1)?.commit,head);
     await boss.tick();await boss.tick();assert.equal(boss.state().phase,'off');assert.equal(boss.state().backlog[0].pr,url);assert.equal(floor.workers.get(master)?.suspended,true);
     assert.equal(git(dir,'status','--porcelain','--untracked-files=no'),'');
-  }finally{office.shutdown();process.env.PATH=previous;await new Promise(r=>setTimeout(r,150));rmSync(dir,{recursive:true,force:true});}
+  }finally{office.shutdown();restoreGh();process.env.PATH=previous;await new Promise(r=>setTimeout(r,150));rmSync(dir,{recursive:true,force:true,maxRetries:10});}
 });

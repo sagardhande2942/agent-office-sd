@@ -1,3 +1,4 @@
+import { codex } from '../src/server/providers/codex.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -49,6 +50,17 @@ test('pulley production isolates profiles and gates the editor', async t => {
   assert.ok((await launch('S01')).error);
   assert.equal((await launch('S02',dir===root?'default':'second')).id,'1');
   assert.notEqual(workers[0].desk,workers[1].desk);
+  for (const worker of workers) {
+    const h = {info:worker,state:codex.createState!()} as any;
+    const plan = codex.launch({h, args:[], setup:{hook:'fixture'}, resumeSessionId:'resume-id'} as any);
+    const env:Record<string,string> = { CODEX_HOME:'wrong', Codex_Home:'wrong' };
+    codex.usage!.locate!(h,dir,env);
+    plan.finishEnv!(env);
+    assert.equal(env.CODEX_HOME,reelEnvironment(worker.reel.account).CODEX_HOME);
+    assert.equal(h.state.home,env.CODEX_HOME);
+    assert.equal(env.Codex_Home,undefined);
+    assert.ok(plan.args.includes('resume-id'));
+  }
   assert.match(workers[1].prompt,/pulley-demo-s02/);
   if(dir!==root) assert.notEqual(reelEnvironment(workers[0].reel.account).CODEX_HOME,reelEnvironment(workers[1].reel.account).CODEX_HOME);
   assert.ok((await launch('lead')).error);

@@ -101,7 +101,16 @@ export const codex: ProviderAdapter<CodexState, CodexSetup> = {
     if (resumeSessionId) args.push('resume', resumeSessionId);
     if (prompt) args.push('--', prompt);
     tracker(h.state).clear();
-    return { args, rotateToken: true, env: h.info.reel ? reelEnvironment(h.info.reel.account) : undefined };
+    const reel = h.info.reel;
+    return {
+      args, rotateToken: true,
+      // Apply last so an office-wide setting cannot redirect a shot to another account.
+      finishEnv: reel ? env => {
+        const selected = reelEnvironment(reel.account);
+        for (const key of Object.keys(env)) if (key.toUpperCase() === 'CODEX_HOME') delete env[key];
+        Object.assign(env, selected);
+      } : undefined,
+    };
   },
   screen: { blocked: codexBlocked },
   hook: { strictJson: true, handle: codexHook },
@@ -119,7 +128,12 @@ export const codex: ProviderAdapter<CodexState, CodexSetup> = {
       }
     },
     locate(h, cwd, env) {
-      h.state.home = codexHome(cwd, env);
+      try {
+        h.state.home = h.info.reel ? reelEnvironment(h.info.reel.account).CODEX_HOME : codexHome(cwd, env);
+      } catch {
+        // Deleted profile on adoption: never read usage from a fallback account.
+        h.state.home = undefined;
+      }
     },
     save: (s) => ({ codexTranscript: s.transcript }),
     restore(s, saved) {
