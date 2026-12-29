@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Reel pilot · Agent Office</title>
+    <link rel="icon" href="/favicon.svg">
+  </head>
+  <body>
+    <header class="topbar">
+      <a href="/lite">← Agent Office Lite</a>
+      <button type="button" id="reset" class="quiet">Reset pilot</button>
+    </header>
+    <main>
+      <header class="hero">
+        <p class="label">FactForge · Reel pilot</p>
+        <h1>The Observatory</h1>
+        <p>Try a handoff with two demo agents. Submit competing takes, promote one, then update the main cut.</p>
+      </header>
+      <section class="actors" aria-label="Agents">
+        <fieldset>
+          <legend class="label">Act as</legend>
+          <label><input type="radio" name="actor" value="maya" checked><span><strong>Maya</strong><small>Owns S01 and the main cut</small></span></label>
+          <label><input type="radio" name="actor" value="leo"><span><strong>Leo</strong><small>Owns S02</small></span></label>
+        </fieldset>
+        <p id="notice" role="status"></p>
+      </section>
+      <div id="board"></div>
+    </main>
+    <script type="module" src="./shared/reel-pilot/pilot.ts"></script>
+  </body>
+</html>

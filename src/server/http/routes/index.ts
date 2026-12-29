@@ -10,6 +10,7 @@ import { cinemaRoutes } from './cinema.js';
 import { fileRoutes } from './files.js';
 import { githubRoutes } from './github.js';
 import { pageRoutes } from './pages.js';
+import { reelPilotRoute } from './reel-pilot.js';
 import { searchRoutes } from './search.js';
 import { serviceRoutes } from './services.js';
 import { worldsRoute } from './parallel-worlds.js';
@@ -53,6 +54,7 @@ export const routes: readonly Route[] = [
   githubRoutes.github,
   pageRoutes.office,
   pageRoutes.lite,
+  reelPilotRoute,
   game2dRoute,
   pageRoutes.bundle,
 ];
