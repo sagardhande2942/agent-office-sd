@@ -1,3 +1,5 @@
+import { rm } from 'node:fs/promises';
+import { windowsCli } from './support/windows-cli.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
@@ -33,13 +35,15 @@ function fixture(t: { after(fn: () => void): void }) {
   const saved = { PATH: process.env.PATH, BB_STATE: process.env.BB_STATE };
   process.env.PATH = `${bin}${path.delimiter}${saved.PATH ?? ''}`;
   process.env.BB_STATE = state;
+  const restore = windowsCli(bin, 'bb');
   writeFileSync(path.join(bin, 'bb'), FAKE_BB, { mode: 0o755 });
-  t.after(() => {
+  t.after(async () => {
+    restore();
     for (const [k, v] of Object.entries(saved)) {
       if (v === undefined) delete process.env[k];
       else process.env[k] = v;
     }
-    rmSync(root, { recursive: true, force: true });
+    await rm(root, { recursive: true, force: true, maxRetries: 5 });
   });
   return { dir, state };
 }

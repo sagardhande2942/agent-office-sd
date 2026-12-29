@@ -1,3 +1,4 @@
+import { reelRoute } from '../../reels/routes.js';
 import { handoffRoute } from './handoff.js';
 // Every HTTP route the office answers, in the order they're tried: a new route goes where it has to
 // come in that order (see http/router.ts). The public ones are tried first, then the sign-in check,
@@ -36,6 +37,7 @@ export const routes: readonly Route[] = [
   // Signed in.
   authRoutes.whoami,
   handoffRoute,
+  reelRoute,
   ...Object.values(floorJoinRoutes),
   ...Object.values(taskBriefRoutes),
   ...Object.values(serverRackRoutes),

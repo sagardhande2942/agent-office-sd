@@ -1,3 +1,4 @@
+import { reelPanel } from './reels';
 import { taskCoordination, coordinationMetrics } from '../../shared/team-coordination';
 import './style.css';
 import type { Net } from '../../net';
@@ -13,6 +14,16 @@ import type { TeamRun } from '../../../shared/master-workers';
 export function openMasterWorkers(net:Net,openWorker:(id:string)=>void) {
   const close=h('button.btn.close',{'aria-label':'Close'},'✕'),body=h('div.body.team-mode');
   const el=h('div.modal.team-window',{role:'dialog','aria-label':'Master / Workers'},h('header',{},h('h2',{},'Master / Workers'),close),body);
+  const panel=reelPanel(id=>{modal.close();openWorker(id);});
+  panel.style.display='none';
+  el.append(panel);
+  const toggle=h('button.btn',{onclick:()=>{
+    const show=panel.style.display==='none';
+    panel.style.display=show?'':'none';
+    body.style.display=show?'none':'';
+    toggle.textContent=show?'Code tasks':'Reel Production';
+  }},'Reel Production');
+  close.before(toggle);
   const providers=planProviders(store.project?.agentProviders??[]);
   const fallback:AgentChoice={provider:providers[0]??'claude'};
   let draft:TeamRequest={master:fallback,models:[fallback],maxWorkers:5,brief:'',requirements:[],constraints:''};
