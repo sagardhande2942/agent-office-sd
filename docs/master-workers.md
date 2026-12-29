@@ -148,6 +148,10 @@ codex login --device-auth
 codex login status
 ```
 
-Refresh to discover profiles by folder name. Labels do not prove identity or login status. Only use trusted workers and projects. Profiles select CLI credentials and do not isolate the filesystem. With office accounts enabled, admin access is required.
+For ten accounts, keep the default profile and repeat the login in separate prompts with nine distinct folder names such as second, desk03 through desk10. Use lowercase names beginning with a letter and up to 32 letters, digits, underscores or hyphens. Choose the intended ChatGPT login in the browser each time. Folder names identify profiles, so signing the same account into two folders shares its quota.
+
+Load or refresh the reel to check profiles through the local Codex app server. Each dropdown shows remaining percentages for the reported Codex windows. Low windows (10% or less) show reset times when available. Signed-out, unverifiable and exhausted profiles are disabled. A signed-in profile with unknown quota can still be chosen manually. Results are cached for 30 seconds. Limits can change during a task and particular models may have additional restrictions. Refreshing never moves active workers between accounts.
+
+Only use trusted workers and projects. Profiles select CLI credentials and do not isolate the filesystem. With office accounts enabled, admin access is required.
 
 Choose a profile per shot and optionally enter a supported Codex model before starting each worker. Review any saved scene before requesting revisions. The office reserves each assignment while its desk exists. Shot ownership is a prompt constraint, not a file lock. Send completed workers home, refresh, and start the editor after every scenes/Sxx.blend exists. The editor reviews the takes, renders serially and produces a draft in Baku Edit for human review. Only one reel editor may occupy the floor at a time.

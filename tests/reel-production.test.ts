@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { Readable } from 'node:stream';
-import { reelRoute, readReel } from '../src/server/reels/routes.js';
+import { createReelRoute, readReel } from '../src/server/reels/routes.js';
 import { reelEnvironment } from '../src/server/reels/accounts.js';
 
 test('pulley production isolates profiles and gates the editor', async t => {
@@ -24,6 +24,10 @@ test('pulley production isolates profiles and gates the editor', async t => {
   const original = process.env.CODEX_HOME;
   if (dir === root) process.env.CODEX_HOME = root;
   t.after(()=>{if(original === undefined) delete process.env.CODEX_HOME; else process.env.CODEX_HOME=original;});
+  let exhausted = false;
+  const reelRoute = dir === root ? createReelRoute(async name => ({
+    name, state: exhausted ? 'empty' : 'ready', windows: [],
+  })) : createReelRoute();
   const workers: any[] = [];
   const floor = {dir, project:{agentProviders:['codex']},plan:{wing:0},workers:{
     list:()=>workers,deskOccupied:(id:string)=>workers.some(w=>w.desk===id),
@@ -46,6 +50,12 @@ test('pulley production isolates profiles and gates the editor', async t => {
   }
   assert.ok((await launch('S01','../')).error);
   if (dir===root) assert.match((await launch('lead')).error,/Save every/);
+  if (dir === root) {
+    exhausted = true;
+    assert.match((await launch('S01')).error,/Limit reached/);
+    exhausted = false;
+    assert.equal(workers.length,0);
+  }
   assert.equal((await launch('S01')).id,'0');
   assert.ok((await launch('S01')).error);
   assert.equal((await launch('S02',dir===root?'default':'second')).id,'1');
