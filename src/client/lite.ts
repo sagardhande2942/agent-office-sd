@@ -1,3 +1,4 @@
+import { sendWorkerHome } from './shared/worker-actions';
 import { openBossConsole } from './shared/boss-mode/console';
 import { viewSelector, switchView } from './shared/view-selector';
 import { openMasterWorkers } from './ui/master-workers';
@@ -24,7 +25,7 @@ import type { AgentEffort, AgentProvider, FloorInfo, WorkerInfo } from '../share
 import { $, clip, closeAllModals, doingNow, h, onDoingChange, onModalChange, openModal, readingNow, STATUS_LABEL, timeAgo, toast } from './ui/dom';
 import { openTerminal, openTerminalFor, routeTerminalMessage } from './ui/terminal';
 import { openChanges, openChangesFor, routeChangesMessage } from './ui/changes';
-import { lostWorktreeDialog, openPrompt, routeWorktreeMessage, sendHomeDialog } from './ui/prompt';
+import { lostWorktreeDialog, openPrompt, routeWorktreeMessage } from './ui/prompt';
 import { openBoard } from './ui/boards';
 import type { BoardActions } from './ui/github/prompts';
 import { openPull, routePullMessage } from './ui/pull';
@@ -190,8 +191,14 @@ function workerCard(w: WorkerInfo): HTMLElement {
       ),
       h('span.lite-state', {}, h('span.pill', { class: w.status }, STATUS_LABEL[w.status] ?? w.status), waiting && w.waitingSince ? h('small', {}, timeAgo(w.waitingSince)) : null),
     ),
-    // One that's asking something is answered in its terminal, where the question is.
-    asleep || w.lost || w.status === 'needs_input' ? null : h('button.btn.lite-say', { type: 'button', title: `Send ${w.name} a prompt`, 'aria-label': `Send ${w.name} a prompt`, onclick: () => promptWorker(w.id) }, '✍️'),
+    h('div.lite-worker-actions', {},
+      asleep || w.lost || w.status === 'needs_input' ? null : h('button.btn.lite-say', {
+        type: 'button', title: `Send ${w.name} a prompt`, 'aria-label': `Send ${w.name} a prompt`, onclick: () => promptWorker(w.id),
+      }, '✍️'),
+      h('button.btn.lite-say', {
+        type: 'button', title: `Send ${w.name} home`, 'aria-label': `Send ${w.name} home`, onclick: () => sendWorkerHome(net, w.id, desk),
+      }, '🏠'),
+    ),
   );
 }
 
@@ -243,16 +250,7 @@ function fixLostWorktree(w: WorkerInfo) {
       toast(all ? `Rebuilding ${others.length + 1} worktrees…` : `Rebuilding ${w.name}'s worktree…`);
       net.send({ t: 'worker.rebuild', workerId: w.id, all });
     },
-    sendHome: () =>
-      sendHomeDialog({
-        workerId: w.id,
-        name: w.name,
-        where: DESK_BY_ID.get(w.deskId)?.label ?? 'its desk',
-        worktree,
-        repos: w.repos?.length ? [worktree.path.split(/[\\/]/).pop() ?? 'its own', ...w.repos.map((r) => r.name)] : undefined,
-        ask: () => net.send({ t: 'worker.worktree', workerId: w.id }),
-        onConfirm: (cleanup) => net.send({ t: 'worker.kill', workerId: w.id, cleanup }),
-      }),
+    sendHome: () => sendWorkerHome(net, w.id, DESK_BY_ID.get(w.deskId)),
   });
 }
 

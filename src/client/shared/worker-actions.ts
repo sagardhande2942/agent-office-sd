@@ -91,34 +91,8 @@ export function workerPolicies({ net, plan, openWorkerTerminal, openWorkerChange
   }
 
   function killWorker(id: string) {
-    const w = store.workers.get(id);
-    if (!w) return;
-    const where = plan().byId.get(w.deskId)?.label ?? 'the desk';
-    const session = w.kind === 'shell' ? 'shared shell' : `${providerLabel(w.provider, store.project)} session`;
-    if (w.meeting) {
-      // The meeting's worktree is the whole table's: it's tidied away once they've all gone.
-      const m = store.meeting.current;
-      const on = m?.id === w.meeting && m.status === 'running';
-      confirmDialog(`Send ${w.name} home?`, on ? `${w.name} is in the meeting on “${m.title}”, which stops without it.` : `${w.name} leaves the meeting room.`, 'Send home', () => net.send({ t: 'worker.kill', workerId: id }));
-      return;
-    }
-    if (w.worktree) {
-      // A worker with its own worktree: choose what becomes of the worktree and its branch.
-      sendHomeDialog({
-        workerId: id,
-        name: w.name,
-        where,
-        worktree: w.worktree,
-        repos: w.repos?.length ? [w.worktree.path.split('/').pop() ?? 'its own', ...w.repos.map((r) => r.name)] : undefined,
-        ask: () => net.send({ t: 'worker.worktree', workerId: id }),
-        onConfirm: (cleanup) => net.send({ t: 'worker.kill', workerId: id, cleanup }),
-      });
-      return;
-    }
-    const body = plan().byId.get(w.deskId)?.station
-      ? `This stops its ${session} for everyone, and it forgets what it was asked. The next prompt at the ${where} starts a fresh one.`
-      : `This stops the ${session} at ${where} for everyone and frees the desk.`;
-    confirmDialog(`Send ${w.name} home?`, body, 'Send home', () => net.send({ t: 'worker.kill', workerId: id }));
+    const worker = store.workers.get(id);
+    if (worker) sendWorkerHome(net, id, plan().byId.get(worker.deskId));
   }
 
   function askStation(deskId: string) {
@@ -178,4 +152,35 @@ export function workerPolicies({ net, plan, openWorkerTerminal, openWorkerChange
     });
   }
   return { promptAtDesk, helperFor, hireAtDesk, killWorker, askStation, resumeWorker, fixLostWorktree };
+}
+
+export function sendWorkerHome(net: Net, id: string, desk?: DeskDef) {
+  const w = store.workers.get(id);
+  if (!w) return;
+  const where = desk?.label ?? 'the desk';
+  const session = w.kind === 'shell' ? 'shared shell' : `${providerLabel(w.provider, store.project)} session`;
+  if (w.meeting) {
+    // The meeting's worktree is the whole table's: it's tidied away once they've all gone.
+    const m = store.meeting.current;
+    const on = m?.id === w.meeting && m.status === 'running';
+    confirmDialog(`Send ${w.name} home?`, on ? `${w.name} is in the meeting on “${m.title}”, which stops without it.` : `${w.name} leaves the meeting room.`, 'Send home', () => net.send({ t: 'worker.kill', workerId: id }));
+    return;
+  }
+  if (w.worktree) {
+    // A worker with its own worktree: choose what becomes of the worktree and its branch.
+    sendHomeDialog({
+      workerId: id,
+      name: w.name,
+      where,
+      worktree: w.worktree,
+      repos: w.repos?.length ? [w.worktree.path.split('/').pop() ?? 'its own', ...w.repos.map((r) => r.name)] : undefined,
+      ask: () => net.send({ t: 'worker.worktree', workerId: id }),
+      onConfirm: (cleanup) => net.send({ t: 'worker.kill', workerId: id, cleanup }),
+    });
+    return;
+  }
+  const body = desk?.station
+    ? `This stops its ${session} for everyone, and it forgets what it was asked. The next prompt at the ${where} starts a fresh one.`
+    : `This stops the ${session} at ${where} for everyone and frees the desk.`;
+  confirmDialog(`Send ${w.name} home?`, body, 'Send home', () => net.send({ t: 'worker.kill', workerId: id }));
 }
