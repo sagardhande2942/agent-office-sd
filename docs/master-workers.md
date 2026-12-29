@@ -135,6 +135,16 @@ Model selectors offer **Use office default** to copy the provider, model and eff
 
 The fake-agent browser harness covers [healthy progress](master-workers-coordination-evidence/progress-healthy.png), [overdue reporting](master-workers-coordination-evidence/progress-overdue.png), [explicit blockers](master-workers-coordination-evidence/progress-blocked.png), and [same-worker corrections](master-workers-coordination-evidence/review-correction.png). Its [recorded checks](master-workers-coordination-evidence/checks.json) also cover modal focus recovery. These screenshots validate UI behavior; they are not live-model quality or token-savings benchmarks.
 
+## New Reel
+
+On a trusted local FactForge floor open **Master / Workers → Reel Production → New Reel**, type an idea, then click **Start production**. Mention duration, narration and style in the idea if you want to override the default 12-second silent vertical draft. The model setting defaults to gpt-6.1-terra for this studio. Choose a model available on every participating account, or clear the setting to use Office defaults.
+
+The master creates a unique slug with the studio launcher, prepares the script and storyboard, and plans two to nine shots depending on desk capacity and available profiles. Free at least three desks before starting. One automatic production can run on the floor at a time. Only profiles with confirmed remaining quota are eligible. Office ranks them by current reel workload and remaining quota, spreading assignments before reusing profiles. It never changes a running desk's account.
+
+You can close the panel while the server runs. Reopen Reel Production to see each assignment and open a worker's terminal for any permission prompt or blocker. Office checks for completed turns, successful current checklists, stable shot timings and saved scene files before asking the master to verify the shots, render serially and assemble a Baku Edit preview. Missing evidence pauses progress. Fix the issue on the indicated desk and finish its checklist. Keep all assigned desks until review. Sending the master home stops automatic handoffs and leaves any running shots at their desks.
+
+**Watch preview** opens the master’s draft at `reels/<slug>/drafts/office-preview/preview.mp4`. Office checks the file header. Playback and visual verification are assigned to the master. Human approval, final delivery, publication and cleanup are separate. Send the team home after review to free desks.
+
 ## Reel Production
 
 Open Master / Workers in Lite or 3D on a trusted local FactForge floor. Choose Reel Production, enter an existing reel slug such as `pulley-demo`, then load it. The floor needs studio.cmd, ba.cmd and reels/<slug>/reel.json with matching id and shots such as `{"id":"S01","frames":180}`. This mode uses shared files and manual handoffs. It creates no PR or worktree.

@@ -14,7 +14,7 @@ import type { TeamRun } from '../../../shared/master-workers';
 export function openMasterWorkers(net:Net,openWorker:(id:string)=>void) {
   const close=h('button.btn.close',{'aria-label':'Close'},'✕'),body=h('div.body.team-mode');
   const el=h('div.modal.team-window',{role:'dialog','aria-label':'Master / Workers'},h('header',{},h('h2',{},'Master / Workers'),close),body);
-  const panel=reelPanel(id=>{modal.close();openWorker(id);});
+  const {panel,refresh}=reelPanel(id=>{modal.close();openWorker(id);});
   panel.style.display='none';
   el.append(panel);
   const toggle=h('button.btn',{onclick:()=>{
@@ -100,7 +100,7 @@ export function openMasterWorkers(net:Net,openWorker:(id:string)=>void) {
     body.append(buttons);
     if(state.past.length)body.append(pastActivities());
   };
-  const offs=[store.on('masterWorkers',()=>{if(formView)capture();render();}),store.on('workers',()=>{if(!formView)render();})];
+  const offs=[store.on('masterWorkers',()=>{if(formView)capture();render();}),store.on('workers',()=>{refresh();if(!formView)render();})];
   const modal=openModal(el,{doing:'managing a master and workers',onClose:()=>offs.forEach(off=>off())});
   close.addEventListener('click',()=>modal.close());render();return modal;
 }

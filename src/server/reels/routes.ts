@@ -7,40 +7,9 @@ import type { Route } from '../http/router.js';
 import { readBody, send } from '../http/util.js';
 import { accountHomes, reelEnvironment } from './accounts.js';
 
-export function readReel(dir: string, slug: string) {
-  if (!/^[a-z][a-z0-9-]{0,47}$/.test(slug)) throw Error('Choose a valid reel slug.');
-  const folder = path.join(dir, 'reels', slug);
-  for (const item of [path.dirname(folder), folder, path.join(folder, 'reel.json')]) {
-    if (!fs.existsSync(item) || fs.lstatSync(item).isSymbolicLink()) throw Error('Missing reel or linked directory.');
-  }
-  const manifest = JSON.parse(fs.readFileSync(path.join(folder, 'reel.json'), 'utf8'));
-  if (manifest.id !== slug || !Array.isArray(manifest.shots) || !manifest.shots.length) throw Error('Invalid reel manifest.');
-  const seen = new Set<string>();
-  return manifest.shots.map(({ id, frames }: { id: string; frames: number }) => {
-    if (typeof id !== 'string' || !/^S[0-9]{2,4}$/.test(id) || seen.has(id) || !Number.isSafeInteger(frames) || frames < 1) {
-      throw Error('Invalid or duplicate shot.');
-    }
-    seen.add(id);
-    const scene = path.join(folder, 'scenes', id + '.blend');
-    return { id, frames, saved: !!fs.statSync(scene, { throwIfNoEntry: false })?.isFile() && fs.statSync(scene).size > 0 };
-  }) as { id: string; frames: number; saved: boolean }[];
-}
-
-export function reelBrief(slug: string, role: string, frames: number, direction: string) {
-  const shared = [
-    'FactForge reel ' + slug + '. Work from the local floor. Read AGENTS.md, the pinned production guide, and the reel script, storyboard, reel.json and STATUS.md.',
-    'Follow the studio workflow. Use only Baku for Blender and Baku Edit for assembly. No git operations, publishing, approval or cleanup.',
-    'Direction: ' + direction,
-  ];
-  if (role === 'lead') {
-    shared.push('Review each saved scene against the brief and shot timings. Check vertical previews, request fixes if needed, then serialize GPU rendering and assemble the selected takes in Baku Edit.',
-      'Save a playable MP4 preview under drafts in a new revision folder. Verify duration and framing and update STATUS.md with the cut path and blockers. Stop for human review.');
-  } else {
-    shared.push('Own only ' + role + ' (' + frames + ' frames), shots/' + role + '.js and scenes/' + role + '.blend in this reel.',
-      'Inspect session ' + slug + '-' + role.toLowerCase() + ' before work. Save the editable shot and report the handoff. Leave GPU rendering, STATUS.md and assembly to the lead.');
-  }
-  return shared.join('\n');
-}
+import { readReel, reelBrief } from './brief.js';
+import { startIdea, previewFile } from './production.js';
+export { readReel, reelBrief } from './brief.js';
 
 export function createReelRoute(read = profileReader()): Route {
   return {
@@ -53,7 +22,24 @@ export function createReelRoute(read = profileReader()): Route {
       }
       const slug = url.searchParams.get('reel') ?? '';
       try {
+        if (req.method === 'GET' && url.searchParams.has('preview')) {
+          const master = floor.workers.get(url.searchParams.get('preview')!);
+          if (!master?.reel || master.reel.run?.stage !== 'review') return send(res, 404, { error: 'Preview unavailable.' });
+          const file = previewFile(floor.dir, master.reel.slug);
+          res.writeHead(200, { 'Content-Type': 'video/mp4', 'Content-Length': fs.statSync(file).size,
+            'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'private, no-store' });
+          const stream = fs.createReadStream(file);
+          stream.on('error', () => res.destroy());
+          res.on('close', () => stream.destroy());
+          stream.pipe(res);
+          return;
+        }
         const accounts = accountHomes();
+        if (req.method === 'POST' && req.headers['content-type'] === 'application/json' && req.headers['x-reel-action'] === 'new') {
+          const { idea, model } = JSON.parse(await readBody(req, 8192));
+          const master = await startIdea(ctx, floor, idea, model, session.account?.id, read);
+          return send(res, 200, { id: master.id, slug: master.reel!.slug });
+        }
         const shots = readReel(floor.dir, slug);
         if (req.method === 'GET') {
           const profiles = await listProfiles(accounts, read);

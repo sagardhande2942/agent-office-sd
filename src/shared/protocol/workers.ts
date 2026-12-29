@@ -100,7 +100,16 @@ export interface WorkerInfo {
   usage?: Usage;
   /** Server-owned identity of a routed desk task; it retains scoped Knowledge access. */
   routedTask?: string;
-  reel?: { slug: string; role: string; account: string };
+  reel?: {
+    slug: string; role: string; account: string;
+    masterId?: string;
+    run?: {
+      stage: 'planning' | 'shots' | 'assembly' | 'review';
+      limit: number;
+      issue?: string;
+      shots: { id: string; frames: number; workerId?: string }[];
+    };
+  };
   /** Who last typed into its terminal (or sent it a prompt), and when. */
   lastInput?: { by: string; at: number };
   /** The meeting it was called to, for a worker at the meeting room's table (see Meeting). */

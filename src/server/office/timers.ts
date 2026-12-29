@@ -1,3 +1,4 @@
+import { startReelClock } from '../reels/production.js';
 import { startBossOfficeClock } from '../boss-mode/office.js';
 import { startTeamClock } from '../master-workers/service.js';
 import { startPlacementClock } from '../object-placement/service.js';
@@ -9,6 +10,7 @@ import { startCommunicationClock } from './communications.js';
 /** The office's own clocks: terminals re-sent to viewers who fell behind, and the heartbeat. Returns what stops them. */
 export function startTimers(ctx: Ctx): () => void {
   const stopPlacements = startPlacementClock(ctx);
+  const stopReels = startReelClock(ctx);
   const stopBoss = startBossOfficeClock(ctx);
   const stopTeams = startTeamClock(ctx);
   const stopManager = startManagerClock(ctx);
@@ -44,6 +46,7 @@ export function startTimers(ctx: Ctx): () => void {
   return () => {
     stopPlacements();
     stopTeams();
+    stopReels();
     stopBoss();
     stopManager();
     stopCommunications();

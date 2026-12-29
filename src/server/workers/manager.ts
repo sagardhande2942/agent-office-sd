@@ -184,6 +184,13 @@ export class WorkerManager {
   list(): WorkerInfo[] {
     return [...this.workers.values()].map((w) => w.info);
   }
+  updateReel(id: string, run: NonNullable<WorkerInfo['reel']>['run']) {
+    const w = this.workers.get(id);
+    if (!w?.info.reel) return;
+    w.info.reel.run = run;
+    this.persist();
+    this.emitUpdate(w);
+  }
   get(id: string): WorkerInfo | undefined {
     return this.workers.get(id)?.info;
   }
@@ -442,7 +449,6 @@ export class WorkerManager {
   rebuild(id: string): Promise<{ rebuilt?: boolean; note?: string; error?: string }> {
     return this.worktrees.rebuild(id);
   }
-
   attach(id: string, clientId: string, name: string): { data: string; cols: number; rows: number } | undefined {
     const w = this.workers.get(id);
     if (!w) return undefined;
@@ -469,13 +475,11 @@ export class WorkerManager {
     }
     return { hits, more };
   }
-
   detach(id: string, clientId: string) {
     const w = this.workers.get(id);
     if (!w) return;
     if (w.viewers.delete(clientId) && this.syncViewers(w)) this.emitUpdate(w);
   }
-
   detachAll(clientId: string) {
     for (const w of this.workers.values()) {
       if (w.viewers.delete(clientId) && this.syncViewers(w)) this.emitUpdate(w);
@@ -531,17 +535,14 @@ export class WorkerManager {
   prompt(id: string, text: string, by?: string, guard?: BossGuard): string | undefined {
     return promptWorker(this.ctx, id, text, by, guard);
   }
-
   /** Pushes a worktree worker's branch and opens a pull request for it, as `as` or else the office (see WorkerPrs.openPr). */
   openPr(id: string, by: string, as?: GhAs): Promise<{ prs: OpenedPr[]; failed: string[] } | string> {
     return this.prs.openPr(id, by, as);
   }
-
   /** Says which pull request is a worker's, or that none is (see WorkerPrs.link). */
   linkPr(id: string, pr?: { number: number; url: string }): string | undefined {
     return this.prs.link(id, pr);
   }
-
   resize(id: string, cols: number, rows: number) {
     const w = this.workers.get(id);
     // A DSH worker has no PTY to resize, but its terminal still fits the window it's shown in.
@@ -996,7 +997,6 @@ export class WorkerManager {
     w.unsaved = false;
     this.scrollback.save(w.info.id, terminalTail(w.term, w.ser, SCROLLBACK));
   }
-
   private persist() {
     saveWorkers(this.statePath, this.workers.values(), this.stopping);
   }

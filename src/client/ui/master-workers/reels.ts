@@ -1,3 +1,4 @@
+import { newReel } from './new-reel';
 import { profileLabel, selectable, type ReelProfile } from '../../../shared/reel-profiles';
 import { store } from '../../state';
 import { h } from '../dom';
@@ -73,8 +74,13 @@ export function reelPanel(open: (id: string) => void) {
     finally { busy = false; }
   }
   slug.oninput = () => { rows.replaceChildren(); status.textContent = ''; };
-  return h('div.body.team-mode', {}, h('h3', {}, 'Reel Production'),
+  const existing = h('div.team-mode', {},
     h('p', {}, 'Load an existing FactForge reel. Start shots in parallel, then send shot workers home and refresh before assembly.'),
     h('div.team-buttons', {}, slug, h('button.btn', { onclick: () => load() }, 'Load / refresh')),
     model, direction, status, rows);
+  const fresh = newReel(open, existing);
+  const panel = h('div.body.team-mode', {},
+    h('div.team-buttons', {}, h('h3', {}, 'Reel Production'), fresh.toggle),
+    fresh.form, fresh.activity, existing);
+  return { panel, refresh: fresh.render };
 }
