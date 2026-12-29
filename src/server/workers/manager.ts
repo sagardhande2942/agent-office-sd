@@ -229,7 +229,7 @@ export class WorkerManager {
    * (see meetings.ts), in the meeting's own worktree, which everyone at the table shares. `repos` are
    * other floors' repositories a worker in its own worktree works in too (see makeWorkspace).
    */
-  spawn(deskId: string, by: string, prompt?: string, worktree = false, kind: WorkerKind = 'agent', provider?: AgentProvider, model?: string, effort?: AgentEffort, meeting?: { id: string; worktree?: WorkerInfo['worktree'] }, owner?: string, repos: RepoSource[] = [], via?: 'herald', helper?: { hostId: string; hostName: string; worktree?: WorkerInfo['worktree'] }, planReview?: PlanReviewWorker, teamBase?: { commit: string; from: string }, teamRole?: WorkerInfo['masterWorkers'], deskTask?: { id: string; worktree?: WorkerInfo['worktree'] }): WorkerInfo | string {
+  spawn(deskId: string, by: string, prompt?: string, worktree = false, kind: WorkerKind = 'agent', provider?: AgentProvider, model?: string, effort?: AgentEffort, meeting?: { id: string; worktree?: WorkerInfo['worktree'] }, owner?: string, repos: RepoSource[] = [], via?: 'herald', helper?: { hostId: string; hostName: string; worktree?: WorkerInfo['worktree'] }, planReview?: PlanReviewWorker, teamBase?: { commit: string; from: string }, teamRole?: WorkerInfo['masterWorkers'], deskTask?: { id: string; worktree?: WorkerInfo['worktree'] }, reel?: WorkerInfo['reel']): WorkerInfo | string {
     // Nobody picked (a board agent, say): the office's default worker, model and effort included.
     if (kind === 'agent' && provider === undefined) ({ provider, model, effort } = this.officeDefault);
     const selectedProvider = kind === 'agent' ? provider : undefined;
@@ -309,7 +309,7 @@ export class WorkerManager {
       viewerIds: [],
       activity: prompt ? truncate(prompt, 80) : undefined,
       meeting: meeting?.id, routedTask: deskTask?.id,
-      planReview, masterWorkers: teamRole,
+      planReview, masterWorkers: teamRole, reel,
       helper: helper && { hostId: helper.hostId, hostName: helper.hostName },
     };
     const w = newWorker(info, newTracker());

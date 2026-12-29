@@ -1,3 +1,4 @@
+import { reelEnvironment } from '../reels/accounts.js';
 import { codexBlocked } from './codex-screen.js';
 // Codex: its native lifecycle hooks (see ../codex.ts), set on its command line, report on
 // /hooks/codex; its usage is read from the root session's rollout (see codex-usage.ts).
@@ -100,7 +101,7 @@ export const codex: ProviderAdapter<CodexState, CodexSetup> = {
     if (resumeSessionId) args.push('resume', resumeSessionId);
     if (prompt) args.push('--', prompt);
     tracker(h.state).clear();
-    return { args, rotateToken: true };
+    return { args, rotateToken: true, env: h.info.reel ? reelEnvironment(h.info.reel.account) : undefined };
   },
   screen: { blocked: codexBlocked },
   hook: { strictJson: true, handle: codexHook },

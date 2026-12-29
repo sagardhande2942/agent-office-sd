@@ -134,3 +134,20 @@ Model selectors offer **Use office default** to copy the provider, model and eff
 ### Browser evidence
 
 The fake-agent browser harness covers [healthy progress](master-workers-coordination-evidence/progress-healthy.png), [overdue reporting](master-workers-coordination-evidence/progress-overdue.png), [explicit blockers](master-workers-coordination-evidence/progress-blocked.png), and [same-worker corrections](master-workers-coordination-evidence/review-correction.png). Its [recorded checks](master-workers-coordination-evidence/checks.json) also cover modal focus recovery. These screenshots validate UI behavior; they are not live-model quality or token-savings benchmarks.
+
+## Reel Production
+
+Open Master / Workers in Lite or 3D on a trusted local FactForge floor. Choose Reel Production, enter an existing reel slug such as `pulley-demo`, then load it. The floor needs studio.cmd, ba.cmd and reels/<slug>/reel.json with matching id and shots such as `{"id":"S01","frames":180}`. This mode uses shared files and manual handoffs. It creates no PR or worktree.
+
+The default profile uses the server's CODEX_HOME or ~/.codex. For another account, run these commands in a separate Windows Command Prompt and use the other account in the browser. Close that prompt before starting the server from your usual shell.
+
+```cmd
+set "CODEX_HOME=%USERPROFILE%\.agent-office-codex\second"
+if not exist "%CODEX_HOME%" mkdir "%CODEX_HOME%"
+codex login --device-auth
+codex login status
+```
+
+Refresh to discover profiles by folder name. Labels do not prove identity or login status. Only use trusted workers and projects. Profiles select CLI credentials and do not isolate the filesystem. With office accounts enabled, admin access is required.
+
+Choose a profile per shot and optionally enter a supported Codex model before starting each worker. Review any saved scene before requesting revisions. The office reserves each assignment while its desk exists. Shot ownership is a prompt constraint, not a file lock. Send completed workers home, refresh, and start the editor after every scenes/Sxx.blend exists. The editor reviews the takes, renders serially and produces a draft in Baku Edit for human review. Only one reel editor may occupy the floor at a time.
