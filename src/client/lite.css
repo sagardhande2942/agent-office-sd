@@ -42,6 +42,7 @@ body.lite { min-height: 100dvh; background: var(--paper); -webkit-tap-highlight-
 .lite-sub { font-size: 12px; font-weight: 700; color: var(--muted); overflow-wrap: anywhere; }
 .lite-state { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
 .lite-state small { font-size: 11px; font-weight: 800; color: var(--muted); white-space: nowrap; }
+.lite-worker-actions { display: flex; flex-direction: column; justify-content: center; gap: 6px; padding-block: 8px; }
 .lite-say { flex: none; align-self: center; width: 44px; height: 44px; margin-right: 10px; padding: 0; justify-content: center; font-size: 18px; }
 .lite-empty { padding: 28px 12px; text-align: center; font-weight: 800; color: var(--muted); }
 
