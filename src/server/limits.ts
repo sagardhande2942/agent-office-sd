@@ -67,7 +67,8 @@ export class PlanLimitsReader {
   private async read() {
     if (!this.wanted()) return this.schedule(POLL_MS);
     this.running = true;
-    const answer = await ask(this.claude!, this.env);
+    // Windows can reject a CLI shim synchronously before the child emits an error.
+    const answer = await ask(this.claude!, this.env).catch(() => null);
     this.running = false;
     this.lastRead = Date.now();
     if (this.closed) return;
